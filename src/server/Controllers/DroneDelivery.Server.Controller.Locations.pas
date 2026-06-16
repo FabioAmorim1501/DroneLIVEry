@@ -52,6 +52,7 @@ var
   LRepo: TRepositoryLocation;
   LLocal: TLocalEntity;
   LBody: TJSONObject;
+  LIsNew: Boolean;
 begin
   try
     LBody := Req.Body<TJSONObject>;
@@ -59,6 +60,7 @@ begin
     
     LRepo := TRepositoryLocation.Create;
     try
+      LIsNew := False;
       LLocal := LRepo.GetById('base_hangar_01');
       if not Assigned(LLocal) then
       begin
@@ -66,34 +68,31 @@ begin
         LLocal := TLocalEntity.Create;
         LLocal.Id := 'base_hangar_01';
         LLocal.Tipo := ltBase;
-        
-        if Assigned(LBody.GetValue('name')) then LLocal.Nome := LBody.GetValue('name').Value;
-        if Assigned(LBody.GetValue('latitude')) then LLocal.Latitude := StrToFloatDef(LBody.GetValue('latitude').Value.Replace('.', ','), 0.0);
-        if Assigned(LBody.GetValue('longitude')) then LLocal.Longitude := StrToFloatDef(LBody.GetValue('longitude').Value.Replace('.', ','), 0.0);
-        if (LLocal.Latitude = 0) and Assigned(LBody.GetValue('latitude')) then LLocal.Latitude := StrToFloatDef(LBody.GetValue('latitude').Value.Replace(',', '.'), 0.0);
-        if (LLocal.Longitude = 0) and Assigned(LBody.GetValue('longitude')) then LLocal.Longitude := StrToFloatDef(LBody.GetValue('longitude').Value.Replace(',', '.'), 0.0);
-        LRepo.Insert(LLocal);
-      end
-      else
-      begin
-        // Atualiza normal
-        if Assigned(LBody.GetValue('name')) then LLocal.Nome := LBody.GetValue('name').Value;
-        if Assigned(LBody.GetValue('latitude')) then LLocal.Latitude := StrToFloatDef(LBody.GetValue('latitude').Value.Replace('.', ','), 0.0);
-        if Assigned(LBody.GetValue('longitude')) then LLocal.Longitude := StrToFloatDef(LBody.GetValue('longitude').Value.Replace('.', ','), 0.0);
-        if (LLocal.Latitude = 0) and Assigned(LBody.GetValue('latitude')) then LLocal.Latitude := StrToFloatDef(LBody.GetValue('latitude').Value.Replace(',', '.'), 0.0);
-        if (LLocal.Longitude = 0) and Assigned(LBody.GetValue('longitude')) then LLocal.Longitude := StrToFloatDef(LBody.GetValue('longitude').Value.Replace(',', '.'), 0.0);
-        LRepo.Update(LLocal);
+        LIsNew := True;
       end;
 
-      var LResObj := TJSONObject.Create;
       try
-        LResObj.AddPair('message', 'Endereço do CD Base Atualizado com Sucesso!');
-        Res.Status(200).ContentType('application/json').Send(LResObj.ToJSON);
-      finally
-        LResObj.Free;
-      end;
+        if Assigned(LBody.GetValue('name')) then LLocal.Nome := LBody.GetValue('name').Value;
+        if Assigned(LBody.GetValue('latitude')) then LLocal.Latitude := StrToFloatDef(LBody.GetValue('latitude').Value.Replace('.', ','), 0.0);
+        if Assigned(LBody.GetValue('longitude')) then LLocal.Longitude := StrToFloatDef(LBody.GetValue('longitude').Value.Replace('.', ','), 0.0);
+        if (LLocal.Latitude = 0) and Assigned(LBody.GetValue('latitude')) then LLocal.Latitude := StrToFloatDef(LBody.GetValue('latitude').Value.Replace(',', '.'), 0.0);
+        if (LLocal.Longitude = 0) and Assigned(LBody.GetValue('longitude')) then LLocal.Longitude := StrToFloatDef(LBody.GetValue('longitude').Value.Replace(',', '.'), 0.0);
 
-      LLocal.Free;
+        if LIsNew then
+          LRepo.Insert(LLocal)
+        else
+          LRepo.Update(LLocal);
+
+        var LResObj := TJSONObject.Create;
+        try
+          LResObj.AddPair('message', 'Endereço do CD Base Atualizado com Sucesso!');
+          Res.Status(200).ContentType('application/json').Send(LResObj.ToJSON);
+        finally
+          LResObj.Free;
+        end;
+      finally
+        LLocal.Free;
+      end;
     finally
       LRepo.Free;
     end;
