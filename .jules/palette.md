@@ -22,3 +22,6 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+## 2024-06-06 - Micro-UX feedback in OnCalculateRouteClick
+**Learning:** Preventing multiple form submissions in async FMX views ensures a better UX and avoids race conditions. Modifying UI state dynamically such as Button Text to 'Calculando...' provides instant visual feedback.
+**Action:** When working on async operations, always extract Sender (wrapped in an if-is check) and manipulate its state. Ensure state restoration within TThread.Synchronize blocks.
