@@ -51,12 +51,15 @@ var
   LPedidosPendentes: TList<TPedidoEntity>;
   LLocaisMap: TDictionary<string, TLocalEntity>;
   LPedidoDestinos: TDictionary<TPedidoEntity, TLocalEntity>;
+  LCacheDistancias: TDictionary<string, Double>;
+  LCurrentLocalId, LCacheKeyAtePedido, LCacheKeyRegresso: string;
   I, LMelhorIndex: Integer;
 begin
   LArrayRotas := TJSONArray.Create;
   LPedidosPendentes := TList<TPedidoEntity>.Create;
   LLocaisMap := TDictionary<string, TLocalEntity>.Create;
   LPedidoDestinos := TDictionary<TPedidoEntity, TLocalEntity>.Create;
+  LCacheDistancias := TDictionary<string, Double>.Create;
   try
     // 1. Localiza a Base Operacional (Hub) e indexa os locais para O(1) lookup
     LLocalHub := nil;
@@ -84,6 +87,7 @@ begin
     begin
       if LPedidosPendentes.Count = 0 then Break; // Operação concluída
 
+      LCurrentLocalId := LLocalHub.Id;
       LCurrentLat := LLocalHub.Latitude;
       LCurrentLng := LLocalHub.Longitude;
       LCargaAtual := 0.0;
@@ -116,14 +120,25 @@ begin
           if LCargaAtual + LPedido.PesoLiquido > LDrone.PayloadMaximo then
             Continue;
 
-          LDistanciaAtePedido := CalcularDistanciaKm(LCurrentLat, LCurrentLng,
-                                                     LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude);
+          // ⚡ Bolt: Performance Fix - Lazy caching for computationally expensive distance math
+          LCacheKeyAtePedido := LCurrentLocalId + '|' + LLocalDestinoCandidato.Id;
+          if not LCacheDistancias.TryGetValue(LCacheKeyAtePedido, LDistanciaAtePedido) then
+          begin
+            LDistanciaAtePedido := CalcularDistanciaKm(LCurrentLat, LCurrentLng,
+                                                       LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude);
+            LCacheDistancias.AddOrSetValue(LCacheKeyAtePedido, LDistanciaAtePedido);
+          end;
 
           if LDistanciaAtePedido < LMenorDistancia then
           begin
             // Projetar o custo de bateria para o regresso à base
-            LDistanciaRegresso := CalcularDistanciaKm(LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude,
-                                                      LLocalHub.Latitude, LLocalHub.Longitude);
+            LCacheKeyRegresso := LLocalDestinoCandidato.Id + '|' + LLocalHub.Id;
+            if not LCacheDistancias.TryGetValue(LCacheKeyRegresso, LDistanciaRegresso) then
+            begin
+              LDistanciaRegresso := CalcularDistanciaKm(LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude,
+                                                        LLocalHub.Latitude, LLocalHub.Longitude);
+              LCacheDistancias.AddOrSetValue(LCacheKeyRegresso, LDistanciaRegresso);
+            end;
 
             // Validação absoluta das restrições de autonomia da aeronave
             if (LDistanciaPercorrida + LDistanciaAtePedido + LDistanciaRegresso <= LDrone.AutonomiaKm) then
@@ -145,6 +160,7 @@ begin
 
         LCargaAtual := LCargaAtual + LPedidoMaisProximo.PesoLiquido;
         LDistanciaPercorrida := LDistanciaPercorrida + LMenorDistancia;
+        LCurrentLocalId := LLocalDestino.Id;
         LCurrentLat := LLocalDestino.Latitude;
         LCurrentLng := LLocalDestino.Longitude;
 
@@ -178,6 +194,7 @@ begin
 
     Result := LArrayRotas.ToJSON;
   finally
+    LCacheDistancias.Free;
     LPedidoDestinos.Free;
     LLocaisMap.Free;
     LPedidosPendentes.Free;
