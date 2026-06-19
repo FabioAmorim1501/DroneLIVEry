@@ -99,6 +99,7 @@ type
 
     { --- Módulo: Frota --- }
     procedure BuildDroneCard(ADrone: TDroneDTO);
+    procedure BuildEmptyStateCard(const AMessage: string);
     procedure ClearDroneCards;
     procedure SetActiveView(AView: TActiveView);
     procedure UpdateMenuHighlight(AActive: TActiveView);
@@ -384,9 +385,36 @@ begin
     var LDrone: TDroneDTO;
     begin
       LAni.Enabled := False; LAni.Free;
-      if Assigned(LLista) then try for LDrone in LLista do BuildDroneCard(LDrone); finally LLista.Free; end;
+      if Assigned(LLista) then
+      try
+        if LLista.Count = 0 then
+          BuildEmptyStateCard('Nenhum drone dispon'#237'vel no momento.')
+        else
+          for LDrone in LLista do BuildDroneCard(LDrone);
+      finally
+        LLista.Free;
+      end
+      else
+        BuildEmptyStateCard('Nenhum drone dispon'#237'vel no momento.');
     end);
   end).Start;
+end;
+
+procedure TViewDashboard.BuildEmptyStateCard(const AMessage: string);
+var
+  LCard: TRectangle;
+  LLblMessage: TLabel;
+begin
+  LCard := TRectangle.Create(ScrollDrones); LCard.Parent := ScrollDrones; LCard.Align := TAlignLayout.Top;
+  LCard.Height := 80; LCard.Margins.Bottom := 15; LCard.Fill.Color := COLOR_WHITE; LCard.Stroke.Kind := TBrushKind.None;
+  LCard.XRadius := 8; LCard.YRadius := 8;
+
+  LLblMessage := MakeLabel(LCard, AMessage, 14, COLOR_MUTED, False);
+  LLblMessage.Align := TAlignLayout.Client;
+  LLblMessage.TextSettings.HorzAlign := TTextAlign.Center;
+  LLblMessage.TextSettings.VertAlign := TTextAlign.Center;
+
+  FCards.Add(LCard);
 end;
 
 procedure TViewDashboard.ClearDroneCards;
