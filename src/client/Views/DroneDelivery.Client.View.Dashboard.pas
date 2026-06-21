@@ -98,6 +98,7 @@ type
     FLblCrudStatus: TLabel;
 
     { --- Módulo: Frota --- }
+    procedure BuildEmptyStateCard;
     procedure BuildDroneCard(ADrone: TDroneDTO);
     procedure ClearDroneCards;
     procedure SetActiveView(AView: TActiveView);
@@ -384,7 +385,19 @@ begin
     var LDrone: TDroneDTO;
     begin
       LAni.Enabled := False; LAni.Free;
-      if Assigned(LLista) then try for LDrone in LLista do BuildDroneCard(LDrone); finally LLista.Free; end;
+      if Assigned(LLista) then
+      begin
+        try
+          if LLista.Count = 0 then
+            BuildEmptyStateCard
+          else
+            for LDrone in LLista do BuildDroneCard(LDrone);
+        finally
+          LLista.Free;
+        end;
+      end
+      else
+        BuildEmptyStateCard;
     end);
   end).Start;
 end;
@@ -394,6 +407,27 @@ var LCard: TRectangle;
 begin
   for LCard in FCards do LCard.Free;
   FCards.Clear;
+end;
+
+procedure TViewDashboard.BuildEmptyStateCard;
+var
+  LCard: TRectangle;
+  LLblIcon, LLblMessage, LLblAction: TLabel;
+begin
+  LCard := TRectangle.Create(ScrollDrones); LCard.Parent := ScrollDrones; LCard.Align := TAlignLayout.Top;
+  LCard.Height := 200; LCard.Margins.Bottom := 15; LCard.Fill.Color := COLOR_BG; LCard.Stroke.Kind := TBrushKind.Dash;
+  LCard.Stroke.Color := COLOR_MUTED; LCard.XRadius := 8; LCard.YRadius := 8;
+
+  LLblIcon := MakeLabel(LCard, '🛸', 48, COLOR_MUTED, False);
+  LLblIcon.Align := TAlignLayout.Top; LLblIcon.Margins.Top := 40; LLblIcon.Height := 50; LLblIcon.TextSettings.HorzAlign := TTextAlign.Center;
+
+  LLblMessage := MakeLabel(LCard, 'Nenhuma aeronave encontrada.', 16, COLOR_DARK, True);
+  LLblMessage.Align := TAlignLayout.Top; LLblMessage.Margins.Top := 10; LLblMessage.Height := 25; LLblMessage.TextSettings.HorzAlign := TTextAlign.Center;
+
+  LLblAction := MakeLabel(LCard, 'Adicione novos drones na aba "Estação & Frota".', 12, COLOR_MUTED, False);
+  LLblAction.Align := TAlignLayout.Top; LLblAction.Margins.Top := 5; LLblAction.Height := 20; LLblAction.TextSettings.HorzAlign := TTextAlign.Center;
+
+  FCards.Add(LCard);
 end;
 
 procedure TViewDashboard.BuildDroneCard(ADrone: TDroneDTO);
