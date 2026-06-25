@@ -26,3 +26,7 @@
 **Vulnerability:** Adding the backend `API_SECRET_KEY` environment variable check to the FMX client app exposes the backend master secret, requiring it to be bundled or accessible in the client environment.
 **Learning:** Client applications (frontend) should never manage, know, or require server-side backend secrets. They must rely on user-authenticated tokens (like JWTs) acquired via login.
 **Prevention:** Never use `GetEnvironmentVariable` to retrieve backend API secrets inside frontend/client code. Authentication changes must correctly split client-session logic from backend-secret logic.
+## 2024-06-03 - [CRITICAL] Prevent Memory Leak DoS on Early Validation Exit
+**Vulnerability:** In `src/server/Controllers/DroneDelivery.Server.Controller.Drones.pas` (`PutDrone`), the `LDrone` object was fetched and memory allocated. A subsequent validation check could call `Exit` if metrics were negative. Because `LDrone` was not protected within a `try..finally` block immediately, the early `Exit` bypassed the cleanup at the bottom, causing a memory leak on every bad request.
+**Learning:** Manually allocating objects and using `Exit;` for early returns (e.g., during validation) without a wrapping `try..finally` block causes memory leaks that can be trivially abused by an attacker to cause Denial of Service (DoS) via memory exhaustion.
+**Prevention:** Always wrap dynamically allocated objects inside a `try..finally` block to ensure they are reliably freed (`.Free;`), preventing memory leaks even on early exits.
