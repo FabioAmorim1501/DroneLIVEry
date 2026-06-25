@@ -22,3 +22,6 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+## 2024-06-25 - Casting Generic Senders in Delphi FMX Event Handlers
+**Learning:** In Delphi FMX, UI action buttons are frequently instantiated via custom factory functions (e.g., `MakeButton`) and passed as generic `Sender: TObject` to event handlers. Modifying button state (like `.Text` or `.Enabled` for async loading UX) requires safely casting this parameter.
+**Action:** Wrap the generic parameter in an `if Sender is TCornerButton then` check, then safely cast using `TCornerButton(Sender)` before altering its state to prevent invalid typecasts and enable robust async UX feedback.
