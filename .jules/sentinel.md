@@ -26,3 +26,7 @@
 **Vulnerability:** Adding the backend `API_SECRET_KEY` environment variable check to the FMX client app exposes the backend master secret, requiring it to be bundled or accessible in the client environment.
 **Learning:** Client applications (frontend) should never manage, know, or require server-side backend secrets. They must rely on user-authenticated tokens (like JWTs) acquired via login.
 **Prevention:** Never use `GetEnvironmentVariable` to retrieve backend API secrets inside frontend/client code. Authentication changes must correctly split client-session logic from backend-secret logic.
+## 2024-06-03 - [MEDIUM] Protect Against CDN Supply-Chain Attacks via SRI
+**Vulnerability:** The HTML templates for the FMX map component (`src/client/mapa.html` and `src/client/assets/mapa.html`) were loading Leaflet CSS and JS files from a public CDN (`unpkg.com`) without verifying their integrity.
+**Learning:** If a CDN is compromised or hijacked, malicious JavaScript or CSS could be injected directly into the application's WebView, leading to Cross-Site Scripting (XSS), session hijacking, or data exfiltration, bypassing standard application security controls.
+**Prevention:** When embedding external web resources (scripts or stylesheets) from third-party CDNs, always include Subresource Integrity (SRI) hashes using the `integrity` attribute alongside `crossorigin=""`. This ensures the browser validates the cryptographic hash of the fetched file before execution.
