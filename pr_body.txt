@@ -1,0 +1,4 @@
+💡 What: Added visual loading states to the Add Waypoint and Calculate Route buttons by modifying the .Enabled and .Text properties during async calls.
+🎯 Why: Prevents double-clicks and provides immediate visual feedback during network operations.
+📸 Before/After: Not applicable.
+♿ Accessibility: Enhances screen reader context and prevents overlapping async events.
