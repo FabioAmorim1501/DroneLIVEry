@@ -22,3 +22,7 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+
+## 2024-07-01 - Disable buttons during async operations
+**Learning:** Adding immediate loading states and disabling buttons during async operations prevents double-clicks and concurrent duplicate requests, improving accessibility and providing clear feedback.
+**Action:** Always capture the `Sender` as the target button (`TCornerButton` in this project), disable it (`Enabled := False`), and update its text (e.g., 'Calculando...') before making the async call. Re-enable it inside the `TThread.Synchronize` blocks (both success and error).
