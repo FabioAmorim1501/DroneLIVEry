@@ -26,3 +26,7 @@
 **Vulnerability:** Adding the backend `API_SECRET_KEY` environment variable check to the FMX client app exposes the backend master secret, requiring it to be bundled or accessible in the client environment.
 **Learning:** Client applications (frontend) should never manage, know, or require server-side backend secrets. They must rely on user-authenticated tokens (like JWTs) acquired via login.
 **Prevention:** Never use `GetEnvironmentVariable` to retrieve backend API secrets inside frontend/client code. Authentication changes must correctly split client-session logic from backend-secret logic.
+## 2024-06-03 - [HIGH] Prevent Overly Permissive CORS Configuration
+**Vulnerability:** The Horse API used a default CORS configuration (`THorse.Use(Cors)`), which allows cross-origin requests from any domain (`*`). This exposes the API to unauthorized cross-origin requests, potentially leading to CSRF and data leaks.
+**Learning:** Using default CORS configurations often defaults to `*`, negating the security benefits of the Same-Origin Policy.
+**Prevention:** Always explicitly configure CORS to allow only trusted origins, methods, and headers using `HorseCORS().AllowedOrigin(...)` before registering the middleware.
