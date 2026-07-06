@@ -7,10 +7,14 @@ uses
   DroneDelivery.Domain.Entities;
 
 type
+  TDistKey = record
+    Lat1, Lon1, Lat2, Lon2: Double;
+  end;
+
   TServiceRotas = class
   private
     { Motor Matemático: Fórmula de Haversine para distâncias geográficas }
-    function CalcularDistanciaKm(Lat1, Lon1, Lat2, Lon2: Double): Double;
+    function CalcularDistanciaKm(Lat1, Lon1, Lat2, Lon2: Double; ACache: TDictionary<TDistKey, Double> = nil): Double;
   public
     { A assinatura agora requer ALocais para resolver as coordenadas do destino e do HUB }
     function CalcularMelhorRota(APedidos: TObjectList<TPedidoEntity>;
@@ -21,10 +25,19 @@ implementation
 
 { TServiceRotas }
 
-function TServiceRotas.CalcularDistanciaKm(Lat1, Lon1, Lat2, Lon2: Double): Double;
+function TServiceRotas.CalcularDistanciaKm(Lat1, Lon1, Lat2, Lon2: Double; ACache: TDictionary<TDistKey, Double> = nil): Double;
 var
   Radius, DLat, DLon, A, C: Double;
+  Key, RevKey: TDistKey;
 begin
+  Key.Lat1 := Lat1;
+  Key.Lon1 := Lon1;
+  Key.Lat2 := Lat2;
+  Key.Lon2 := Lon2;
+
+  if Assigned(ACache) and ACache.TryGetValue(Key, Result) then
+    Exit;
+
   Radius := 6371.0; // Raio volumétrico médio da Terra em Km
   DLat := DegToRad(Lat2 - Lat1);
   DLon := DegToRad(Lon2 - Lon1);
@@ -35,6 +48,16 @@ begin
 
   C := 2 * ArcTan2(Sqrt(A), Sqrt(1-A));
   Result := Radius * C;
+
+  if Assigned(ACache) then
+  begin
+    ACache.AddOrSetValue(Key, Result);
+    RevKey.Lat1 := Lat2;
+    RevKey.Lon1 := Lon2;
+    RevKey.Lat2 := Lat1;
+    RevKey.Lon2 := Lon1;
+    ACache.AddOrSetValue(RevKey, Result);
+  end;
 end;
 
 function TServiceRotas.CalcularMelhorRota(APedidos: TObjectList<TPedidoEntity>;
@@ -51,12 +74,14 @@ var
   LPedidosPendentes: TList<TPedidoEntity>;
   LLocaisMap: TDictionary<string, TLocalEntity>;
   LPedidoDestinos: TDictionary<TPedidoEntity, TLocalEntity>;
+  LDistCache: TDictionary<TDistKey, Double>;
   I, LMelhorIndex: Integer;
 begin
   LArrayRotas := TJSONArray.Create;
   LPedidosPendentes := TList<TPedidoEntity>.Create;
   LLocaisMap := TDictionary<string, TLocalEntity>.Create;
   LPedidoDestinos := TDictionary<TPedidoEntity, TLocalEntity>.Create;
+  LDistCache := TDictionary<TDistKey, Double>.Create;
   try
     // 1. Localiza a Base Operacional (Hub) e indexa os locais para O(1) lookup
     LLocalHub := nil;
@@ -117,13 +142,13 @@ begin
             Continue;
 
           LDistanciaAtePedido := CalcularDistanciaKm(LCurrentLat, LCurrentLng,
-                                                     LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude);
+                                                     LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude, LDistCache);
 
           if LDistanciaAtePedido < LMenorDistancia then
           begin
             // Projetar o custo de bateria para o regresso à base
             LDistanciaRegresso := CalcularDistanciaKm(LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude,
-                                                      LLocalHub.Latitude, LLocalHub.Longitude);
+                                                      LLocalHub.Latitude, LLocalHub.Longitude, LDistCache);
 
             // Validação absoluta das restrições de autonomia da aeronave
             if (LDistanciaPercorrida + LDistanciaAtePedido + LDistanciaRegresso <= LDrone.AutonomiaKm) then
@@ -161,7 +186,7 @@ begin
       if LArrayParadas.Count > 0 then
       begin
         // Consolida a distância com o trajeto de retorno à base operacional
-        LDistanciaPercorrida := LDistanciaPercorrida + CalcularDistanciaKm(LCurrentLat, LCurrentLng, LLocalHub.Latitude, LLocalHub.Longitude);
+        LDistanciaPercorrida := LDistanciaPercorrida + CalcularDistanciaKm(LCurrentLat, LCurrentLng, LLocalHub.Latitude, LLocalHub.Longitude, LDistCache);
 
         LObjRota := TJSONObject.Create;
         LObjRota.AddPair('drone_id', LDrone.Id);
@@ -178,6 +203,7 @@ begin
 
     Result := LArrayRotas.ToJSON;
   finally
+    LDistCache.Free;
     LPedidoDestinos.Free;
     LLocaisMap.Free;
     LPedidosPendentes.Free;
