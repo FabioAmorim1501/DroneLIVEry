@@ -17,3 +17,7 @@
 ## 2024-06-06 - O(N²) String Concatenation Penalty in String Parsers/Encoders
 **Learning:** In Delphi, strings are immutable under the hood when appended to dynamically. Using `Result := Result + ...` inside a loop (especially for parsers or encoders where `N` is the number of characters/bytes) forces constant memory reallocation and data copying. This creates a severe O(N²) performance bottleneck, particularly noticeable in networking functions like URL encoders or JSON builders when handling large payloads.
 **Action:** When building strings iteratively inside loops, always use `System.SysUtils.TStringBuilder`. Pre-allocate the expected capacity using `TStringBuilder.Create(ExpectedSize)` to achieve true O(N) complexity with zero internal reallocation overhead.
+
+## 2024-07-02 - O(N^2) Haversine Distance Calculation Bottleneck
+**Learning:** Evaluating computationally expensive math like trigonometric Haversine distance calculations inside algorithm-heavy nested loops (e.g., nearest neighbor routing) acts as an O(N^2) performance bottleneck. String concatenation or formatting for cache keys induces severe overhead and memory fragmentation.
+**Action:** When calculating repeated complex mathematical distances, use a `TDictionary` to implement a lazy caching strategy. Define a custom `record` key (like `TDistKey = record Lat1, Lon1, Lat2, Lon2: Double; end;`) to leverage Delphi's raw byte hashing for true O(1) lookups without string overhead. Cache both the forward and backward paths (as distance is commutative) to maximize cache hit rates.
