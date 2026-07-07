@@ -5,7 +5,6 @@ program DroneDelivery.Server;
 uses
   System.SysUtils,
   Horse,
-  Horse.CORS,
   Horse.Jhonson, // Equivalente moderno ao JHose (JSON middleware para Horse)
   DataSet.Serialize,
   DroneDelivery.Server.Controller.Drones in 'Controllers\DroneDelivery.Server.Controller.Drones.pas',
@@ -17,9 +16,31 @@ uses
   DroneDelivery.Server.Repository.Location in 'Repositories\DroneDelivery.Server.Repository.Location.pas',
   DroneDelivery.Server.Provider.Connection in 'Providers\DroneDelivery.Server.Provider.Connection.pas';
 
+var
+  LCorsOrigin: string;
 begin
+  // Configurar CORS
+  LCorsOrigin := GetEnvironmentVariable('API_ALLOWED_ORIGIN');
+  if LCorsOrigin = '' then
+    LCorsOrigin := 'http://localhost:3000'; // Fallback local seguro
+
   // Middlewares
-  THorse.Use(Cors);
+  THorse.Use(
+    procedure(Req: THorseRequest; Res: THorseResponse; Next: TProc)
+    begin
+      Res.RawWebResponse.SetCustomHeader('Access-Control-Allow-Origin', LCorsOrigin);
+      Res.RawWebResponse.SetCustomHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS');
+      Res.RawWebResponse.SetCustomHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      Res.RawWebResponse.SetCustomHeader('Access-Control-Max-Age', '86400');
+
+      if Req.RawWebRequest.Method = 'OPTIONS' then
+      begin
+        Res.Status(204);
+        Exit;
+      end;
+
+      Next;
+    end);
   THorse.Use(Jhonson());
 
   // Registrar Controllers / Endpoints

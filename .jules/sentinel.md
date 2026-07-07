@@ -26,3 +26,7 @@
 **Vulnerability:** Adding the backend `API_SECRET_KEY` environment variable check to the FMX client app exposes the backend master secret, requiring it to be bundled or accessible in the client environment.
 **Learning:** Client applications (frontend) should never manage, know, or require server-side backend secrets. They must rely on user-authenticated tokens (like JWTs) acquired via login.
 **Prevention:** Never use `GetEnvironmentVariable` to retrieve backend API secrets inside frontend/client code. Authentication changes must correctly split client-session logic from backend-secret logic.
+## 2024-06-05 - [HIGH] Prevent Overly Permissive CORS Configuration
+**Vulnerability:** The CORS middleware in `src/server/DroneDelivery.Server.dpr` was configured without any restrictions (`THorse.Use(Cors);`), allowing any origin to make cross-origin requests to the API.
+**Learning:** Overly permissive CORS configurations allow malicious sites to perform unauthorized actions on behalf of the user, leading to data exposure or CSRF vulnerabilities.
+**Prevention:** Always restrict CORS allowed origins to specific, trusted domains via environment variables, avoiding wildcards (`*`) or unrestricted configurations.
