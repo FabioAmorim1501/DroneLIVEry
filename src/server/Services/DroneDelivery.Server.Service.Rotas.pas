@@ -19,6 +19,11 @@ type
 
 implementation
 
+type
+  TDistKey = record
+    Lat1, Lon1, Lat2, Lon2: Double;
+  end;
+
 { TServiceRotas }
 
 function TServiceRotas.CalcularDistanciaKm(Lat1, Lon1, Lat2, Lon2: Double): Double;
@@ -51,12 +56,28 @@ var
   LPedidosPendentes: TList<TPedidoEntity>;
   LLocaisMap: TDictionary<string, TLocalEntity>;
   LPedidoDestinos: TDictionary<TPedidoEntity, TLocalEntity>;
+  LDistCache: TDictionary<TDistKey, Double>;
   I, LMelhorIndex: Integer;
+
+  function GetCachedDist(Lat1, Lon1, Lat2, Lon2: Double): Double;
+  var
+    KeyFwd, KeyBwd: TDistKey;
+  begin
+    KeyFwd.Lat1 := Lat1; KeyFwd.Lon1 := Lon1; KeyFwd.Lat2 := Lat2; KeyFwd.Lon2 := Lon2;
+    KeyBwd.Lat1 := Lat2; KeyBwd.Lon1 := Lon2; KeyBwd.Lat2 := Lat1; KeyBwd.Lon2 := Lon1;
+    if LDistCache.TryGetValue(KeyFwd, Result) then Exit;
+    if LDistCache.TryGetValue(KeyBwd, Result) then Exit;
+    Result := CalcularDistanciaKm(Lat1, Lon1, Lat2, Lon2);
+    LDistCache.AddOrSetValue(KeyFwd, Result);
+    LDistCache.AddOrSetValue(KeyBwd, Result);
+  end;
+
 begin
   LArrayRotas := TJSONArray.Create;
   LPedidosPendentes := TList<TPedidoEntity>.Create;
   LLocaisMap := TDictionary<string, TLocalEntity>.Create;
   LPedidoDestinos := TDictionary<TPedidoEntity, TLocalEntity>.Create;
+  LDistCache := TDictionary<TDistKey, Double>.Create;
   try
     // 1. Localiza a Base Operacional (Hub) e indexa os locais para O(1) lookup
     LLocalHub := nil;
@@ -116,13 +137,13 @@ begin
           if LCargaAtual + LPedido.PesoLiquido > LDrone.PayloadMaximo then
             Continue;
 
-          LDistanciaAtePedido := CalcularDistanciaKm(LCurrentLat, LCurrentLng,
+          LDistanciaAtePedido := GetCachedDist(LCurrentLat, LCurrentLng,
                                                      LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude);
 
           if LDistanciaAtePedido < LMenorDistancia then
           begin
             // Projetar o custo de bateria para o regresso à base
-            LDistanciaRegresso := CalcularDistanciaKm(LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude,
+            LDistanciaRegresso := GetCachedDist(LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude,
                                                       LLocalHub.Latitude, LLocalHub.Longitude);
 
             // Validação absoluta das restrições de autonomia da aeronave
@@ -161,7 +182,7 @@ begin
       if LArrayParadas.Count > 0 then
       begin
         // Consolida a distância com o trajeto de retorno à base operacional
-        LDistanciaPercorrida := LDistanciaPercorrida + CalcularDistanciaKm(LCurrentLat, LCurrentLng, LLocalHub.Latitude, LLocalHub.Longitude);
+        LDistanciaPercorrida := LDistanciaPercorrida + GetCachedDist(LCurrentLat, LCurrentLng, LLocalHub.Latitude, LLocalHub.Longitude);
 
         LObjRota := TJSONObject.Create;
         LObjRota.AddPair('drone_id', LDrone.Id);
@@ -178,6 +199,7 @@ begin
 
     Result := LArrayRotas.ToJSON;
   finally
+    LDistCache.Free;
     LPedidoDestinos.Free;
     LLocaisMap.Free;
     LPedidosPendentes.Free;
