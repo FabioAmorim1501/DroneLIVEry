@@ -17,3 +17,7 @@
 ## 2024-06-06 - O(N²) String Concatenation Penalty in String Parsers/Encoders
 **Learning:** In Delphi, strings are immutable under the hood when appended to dynamically. Using `Result := Result + ...` inside a loop (especially for parsers or encoders where `N` is the number of characters/bytes) forces constant memory reallocation and data copying. This creates a severe O(N²) performance bottleneck, particularly noticeable in networking functions like URL encoders or JSON builders when handling large payloads.
 **Action:** When building strings iteratively inside loops, always use `System.SysUtils.TStringBuilder`. Pre-allocate the expected capacity using `TStringBuilder.Create(ExpectedSize)` to achieve true O(N) complexity with zero internal reallocation overhead.
+
+## 2025-02-12 - Haversine Distance Caching with O(1) Dictionary Lookups
+**Learning:** In algorithm-heavy loops like Nearest Neighbor routing, repeatedly evaluating computationally expensive mathematical functions (like Haversine distances for identical coordinate pairs) creates a massive CPU bottleneck.
+**Action:** When calculating fixed physical metrics between entities repeatedly, cache the results using a `TDictionary` with a custom struct/record key (`TDistKey` with Lat1, Lon1, Lat2, Lon2). Storing both forward and reverse distance permutations provides O(1) raw byte hash lookup efficiency and circumvents massive recalculation overheads.
