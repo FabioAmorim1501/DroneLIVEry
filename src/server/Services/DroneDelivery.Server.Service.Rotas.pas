@@ -51,12 +51,14 @@ var
   LPedidosPendentes: TList<TPedidoEntity>;
   LLocaisMap: TDictionary<string, TLocalEntity>;
   LPedidoDestinos: TDictionary<TPedidoEntity, TLocalEntity>;
+  LHubDistCache: TDictionary<string, Double>;
   I, LMelhorIndex: Integer;
 begin
   LArrayRotas := TJSONArray.Create;
   LPedidosPendentes := TList<TPedidoEntity>.Create;
   LLocaisMap := TDictionary<string, TLocalEntity>.Create;
   LPedidoDestinos := TDictionary<TPedidoEntity, TLocalEntity>.Create;
+  LHubDistCache := TDictionary<string, Double>.Create;
   try
     // 1. Localiza a Base Operacional (Hub) e indexa os locais para O(1) lookup
     LLocalHub := nil;
@@ -121,9 +123,14 @@ begin
 
           if LDistanciaAtePedido < LMenorDistancia then
           begin
+            // ⚡ Bolt: Performance Fix - Lazy cache computationally expensive Haversine math
             // Projetar o custo de bateria para o regresso à base
-            LDistanciaRegresso := CalcularDistanciaKm(LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude,
-                                                      LLocalHub.Latitude, LLocalHub.Longitude);
+            if not LHubDistCache.TryGetValue(LLocalDestinoCandidato.Id, LDistanciaRegresso) then
+            begin
+              LDistanciaRegresso := CalcularDistanciaKm(LLocalDestinoCandidato.Latitude, LLocalDestinoCandidato.Longitude,
+                                                        LLocalHub.Latitude, LLocalHub.Longitude);
+              LHubDistCache.AddOrSetValue(LLocalDestinoCandidato.Id, LDistanciaRegresso);
+            end;
 
             // Validação absoluta das restrições de autonomia da aeronave
             if (LDistanciaPercorrida + LDistanciaAtePedido + LDistanciaRegresso <= LDrone.AutonomiaKm) then
@@ -178,6 +185,7 @@ begin
 
     Result := LArrayRotas.ToJSON;
   finally
+    LHubDistCache.Free;
     LPedidoDestinos.Free;
     LLocaisMap.Free;
     LPedidosPendentes.Free;
