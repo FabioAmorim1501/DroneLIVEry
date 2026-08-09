@@ -99,6 +99,7 @@ type
 
     { --- Módulo: Frota --- }
     procedure BuildDroneCard(ADrone: TDroneDTO);
+    procedure BuildEmptyStateCard;
     procedure ClearDroneCards;
     procedure SetActiveView(AView: TActiveView);
     procedure UpdateMenuHighlight(AActive: TActiveView);
@@ -384,7 +385,19 @@ begin
     var LDrone: TDroneDTO;
     begin
       LAni.Enabled := False; LAni.Free;
-      if Assigned(LLista) then try for LDrone in LLista do BuildDroneCard(LDrone); finally LLista.Free; end;
+      if Assigned(LLista) then
+      begin
+        try
+          if LLista.Count = 0 then
+            BuildEmptyStateCard
+          else
+            for LDrone in LLista do BuildDroneCard(LDrone);
+        finally
+          LLista.Free;
+        end;
+      end
+      else
+        BuildEmptyStateCard;
     end);
   end).Start;
 end;
@@ -446,6 +459,24 @@ begin
 
   LLblSpec := MakeLabel(LLayoutText, Format('%g Kg | %g Km | %g Km/h', [ADrone.max_payload_kg, ADrone.max_range_km, ADrone.speed_kmh]), 12, COLOR_MUTED);
   LLblSpec.Align := TAlignLayout.Bottom; LLblSpec.Height := 25;
+
+  FCards.Add(LCard);
+end;
+
+procedure TViewDashboard.BuildEmptyStateCard;
+var
+  LCard: TRectangle;
+  LLblText, LLblHint: TLabel;
+begin
+  LCard := TRectangle.Create(ScrollDrones); LCard.Parent := ScrollDrones; LCard.Align := TAlignLayout.Top;
+  LCard.Height := 100; LCard.Margins.Bottom := 15; LCard.Fill.Color := COLOR_WHITE; LCard.Stroke.Kind := TBrushKind.Dash;
+  LCard.Stroke.Color := COLOR_MUTED; LCard.XRadius := 8; LCard.YRadius := 8;
+
+  LLblText := MakeLabel(LCard, 'Nenhuma aeronave encontrada.', 15, COLOR_DARK, True);
+  LLblText.Align := TAlignLayout.Top; LLblText.Margins.Top := 30; LLblText.TextSettings.HorzAlign := TTextAlign.Center;
+
+  LLblHint := MakeLabel(LCard, 'Acesse a aba "Estação & Frota" para cadastrar um novo drone.', 12, COLOR_MUTED);
+  LLblHint.Align := TAlignLayout.Top; LLblHint.Margins.Top := 5; LLblHint.TextSettings.HorzAlign := TTextAlign.Center;
 
   FCards.Add(LCard);
 end;
