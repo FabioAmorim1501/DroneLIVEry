@@ -22,3 +22,7 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+
+## 2024-06-19 - Explicit Empty States for Dynamic Lists
+**Learning:** In Delphi FMX, when populating dynamic lists, managing empty states using explicit UI elements (e.g., an empty state `TRectangle`) added directly to the list's managed collection (`FCards`) is more robust than using standalone hidden elements. This prevents ghost-element memory leaks and integrates smoothly with existing clear/populate lifecycles.
+**Action:** Always create an explicit `BuildEmptyStateCard` method that instantiates the empty UI feedback and adds it to the list's managed collection when the dataset is empty.
