@@ -22,3 +22,7 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+
+## 2024-06-06 - Safe type casting for dynamic button UX states
+**Learning:** Safely casting `Sender` to specific UI types like `TCornerButton` using `if Sender is TCornerButton then` allows for generic event handlers to robustly implement loading states (e.g., disabling the button and changing its text to "Calculando...") while avoiding crashes if the event was triggered programmatically or by a different control type.
+**Action:** Always verify the type of `Sender` before casting and modifying UI state in event handlers to provide safe and immediate visual feedback during asynchronous operations.
