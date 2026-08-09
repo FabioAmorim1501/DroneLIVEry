@@ -26,3 +26,8 @@
 **Vulnerability:** Adding the backend `API_SECRET_KEY` environment variable check to the FMX client app exposes the backend master secret, requiring it to be bundled or accessible in the client environment.
 **Learning:** Client applications (frontend) should never manage, know, or require server-side backend secrets. They must rely on user-authenticated tokens (like JWTs) acquired via login.
 **Prevention:** Never use `GetEnvironmentVariable` to retrieve backend API secrets inside frontend/client code. Authentication changes must correctly split client-session logic from backend-secret logic.
+
+## 2024-05-28 - Denial of Service via Memory Leak on Early Exit
+**Vulnerability:** A Denial of Service (DoS) vulnerability via memory exhaustion was identified in multiple HTTP endpoints (`PutDrone`, `GetDroneById`, `PutHangar`).
+**Learning:** Dynamically allocated objects (like `TDroneEntity` or `TLocalEntity`) fetched via Repositories were not properly wrapped in `try..finally` blocks. If an endpoint performed validation that resulted in an early `Exit` (or if an exception occurred during an insert/update), the `.Free` call at the end of the method was bypassed, causing a memory leak for every bad request. Attackers could exploit this to crash the server by continuously sending invalid HTTP requests.
+**Prevention:** Always wrap dynamically allocated objects in a `try..finally` block immediately after instantiation or retrieval to ensure reliable cleanup (`.Free`), even during early `Exit` conditions or exceptions.
