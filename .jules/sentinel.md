@@ -26,3 +26,7 @@
 **Vulnerability:** Adding the backend `API_SECRET_KEY` environment variable check to the FMX client app exposes the backend master secret, requiring it to be bundled or accessible in the client environment.
 **Learning:** Client applications (frontend) should never manage, know, or require server-side backend secrets. They must rely on user-authenticated tokens (like JWTs) acquired via login.
 **Prevention:** Never use `GetEnvironmentVariable` to retrieve backend API secrets inside frontend/client code. Authentication changes must correctly split client-session logic from backend-secret logic.
+## 2024-06-03 - [CRITICAL] DoS via Unmanaged Memory during Validation Returns
+**Vulnerability:** In `PutDrone`, the `LDrone` entity allocated via `LRepo.GetById` was not immediately wrapped in a `try..finally` block. A subsequent validation check for negative metrics could call `Exit;`, causing a memory leak. An attacker could exploit this by repeatedly sending invalid data to exhaust server memory (Denial of Service).
+**Learning:** Object allocation without immediate `try..finally` blocks makes early returns (like validation `Exit;` statements) dangerous. Memory leaks easily compound into DoS vulnerabilities.
+**Prevention:** Always wrap dynamically allocated objects inside a `try..finally` block immediately after instantiation, ensuring they are reliably freed (`.Free;`) regardless of early validation exits.
