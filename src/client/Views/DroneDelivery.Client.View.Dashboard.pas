@@ -709,6 +709,8 @@ end;
 procedure TViewDashboard.OnAddWaypointClick(Sender: TObject);
 var
   LSearchedText: string;
+  LBtn: TCornerButton;
+  LOldText: string;
 begin
   LSearchedText := FEditWaypoint.Text.Trim;
   if LSearchedText.IsEmpty then
@@ -716,15 +718,44 @@ begin
     FLblMapStatus.Text := 'Aten'#231#227'o: Digite um endere'#231'o v'#225'lido para adicionar.';
     Exit;
   end;
+
+  LBtn := nil;
+  LOldText := '';
+  if (Sender <> nil) and (Sender is TCornerButton) then
+  begin
+    LBtn := TCornerButton(Sender);
+    LOldText := LBtn.Text;
+    LBtn.Text := 'Buscando...';
+    LBtn.Enabled := False;
+  end;
+
   FLblMapStatus.Text := 'Buscando endere'#231'o...';
   TMapService.GeocodeAddressAsync(LSearchedText,
     procedure(Lat, Lng: Double)
     begin
-      TThread.Synchronize(nil, procedure begin AddWaypointToMap(LSearchedText, Lat, Lng); FEditWaypoint.Text := ''; FLblMapStatus.Text := 'Parada adicionada: ' + LSearchedText; end);
+      TThread.Synchronize(nil, procedure
+      begin
+        AddWaypointToMap(LSearchedText, Lat, Lng);
+        FEditWaypoint.Text := '';
+        FLblMapStatus.Text := 'Parada adicionada: ' + LSearchedText;
+        if Assigned(LBtn) then
+        begin
+          LBtn.Text := LOldText;
+          LBtn.Enabled := True;
+        end;
+      end);
     end,
     procedure(E: string)
     begin
-      TThread.Synchronize(nil, procedure begin FLblMapStatus.Text := E; end);
+      TThread.Synchronize(nil, procedure
+      begin
+        FLblMapStatus.Text := E;
+        if Assigned(LBtn) then
+        begin
+          LBtn.Text := LOldText;
+          LBtn.Enabled := True;
+        end;
+      end);
     end);
 end;
 
@@ -752,6 +783,9 @@ begin
 end;
 
 procedure TViewDashboard.OnCalculateRouteClick(Sender: TObject);
+var
+  LBtn: TCornerButton;
+  LOldText: string;
 begin
   if FSelectedDroneId.IsEmpty then
   begin
@@ -763,16 +797,43 @@ begin
     FLblMapStatus.Text := 'Aten'#231#227'o: Adicione pelo menos uma parada na miss'#227'o.';
     Exit;
   end;
+
+  LBtn := nil;
+  LOldText := '';
+  if (Sender <> nil) and (Sender is TCornerButton) then
+  begin
+    LBtn := TCornerButton(Sender);
+    LOldText := LBtn.Text;
+    LBtn.Text := 'Calculando...';
+    LBtn.Enabled := False;
+  end;
+
   FLblMapStatus.Text := 'Calculando rota... aguarde.';
   FViewModel.CalcularRota(FSelectedDroneId, FWaypoints,
     procedure(Resp: string)
     begin
       EnviarRotaAoMapa(Resp);
-      TThread.Synchronize(nil, procedure begin FLblMapStatus.Text := 'Rota calculada e enviada ao mapa.'; end);
+      TThread.Synchronize(nil, procedure
+      begin
+        FLblMapStatus.Text := 'Rota calculada e enviada ao mapa.';
+        if Assigned(LBtn) then
+        begin
+          LBtn.Text := LOldText;
+          LBtn.Enabled := True;
+        end;
+      end);
     end,
     procedure(E: string)
     begin
-      TThread.Synchronize(nil, procedure begin FLblMapStatus.Text := E; end);
+      TThread.Synchronize(nil, procedure
+      begin
+        FLblMapStatus.Text := E;
+        if Assigned(LBtn) then
+        begin
+          LBtn.Text := LOldText;
+          LBtn.Enabled := True;
+        end;
+      end);
     end);
 end;
 

@@ -22,3 +22,6 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+## 2024-06-05 - Visual loading states for Async Buttons in FMX
+**Learning:** Adding immediate loading states and disabling action buttons (e.g. changing text to 'Calculando...' and `Enabled := False`) during async operations significantly improves user feedback and prevents multiple clicks (race conditions) which can lead to overlapping tasks.
+**Action:** Always implement a robust UI disable/loading state before invoking `TThread` and safely restore the original state and enable it within the `TThread.Synchronize` block inside callbacks.
