@@ -135,7 +135,7 @@ begin
     try
       LDrone := LRepo.GetById(Req.Params['drone_id']);
       if Assigned(LDrone) then
-      begin
+      try
         LObj := TJSONObject.Create;
         LObj.AddPair('id', LDrone.Id);
         LObj.AddPair('name', LDrone.Nome);
@@ -146,6 +146,7 @@ begin
         LObj.AddPair('image_url', LDrone.ImageUrl);
         LObj.AddPair('status', LDrone.Status);
         Res.Status(200).ContentType('application/json').Send(LObj);
+      finally
         LDrone.Free;
       end
       else
@@ -184,7 +185,7 @@ begin
     try
       LDrone := LRepo.GetById(Req.Params['drone_id']);
       if Assigned(LDrone) then
-      begin
+      try
         LDrone.Nome := GetJsonString(LBody, 'name', LDrone.Nome);
         LDrone.PayloadMaximo := GetJsonDouble(LBody, 'max_payload_kg', LDrone.PayloadMaximo);
         LDrone.AutonomiaKm := GetJsonDouble(LBody, 'max_range_km', LDrone.AutonomiaKm);
@@ -208,7 +209,7 @@ begin
         finally
           LResObj.Free;
         end;
-
+      finally
         LDrone.Free;
       end
       else
