@@ -17,9 +17,15 @@ uses
   DroneDelivery.Server.Repository.Location in 'Repositories\DroneDelivery.Server.Repository.Location.pas',
   DroneDelivery.Server.Provider.Connection in 'Providers\DroneDelivery.Server.Provider.Connection.pas';
 
+var
+  LCorsOrigin: string;
 begin
+  LCorsOrigin := GetEnvironmentVariable('CORS_ALLOWED_ORIGIN');
+  if LCorsOrigin = '' then
+    LCorsOrigin := 'http://localhost:8080';
+
   // Middlewares
-  THorse.Use(Cors);
+  THorse.Use(Cors(LCorsOrigin));
   THorse.Use(Jhonson());
 
   // Registrar Controllers / Endpoints
