@@ -22,3 +22,7 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+
+## 2024-07-03 - Add loading state to Calculate Route button
+**Learning:** During async operations, buttons need a visual loading state (like changing text to "Calculando..." and disabling the button) to provide immediate feedback to the user and prevent race conditions (double clicking).
+**Action:** Always ensure UI action buttons triggered by async backend calls reflect their loading state and return to normal in the callback.
