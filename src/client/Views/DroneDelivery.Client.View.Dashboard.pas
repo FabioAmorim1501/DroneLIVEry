@@ -752,6 +752,8 @@ begin
 end;
 
 procedure TViewDashboard.OnCalculateRouteClick(Sender: TObject);
+var
+  LBtn: TCornerButton;
 begin
   if FSelectedDroneId.IsEmpty then
   begin
@@ -763,16 +765,41 @@ begin
     FLblMapStatus.Text := 'Aten'#231#227'o: Adicione pelo menos uma parada na miss'#227'o.';
     Exit;
   end;
+
+  LBtn := nil;
+  if Sender is TCornerButton then
+  begin
+    LBtn := TCornerButton(Sender);
+    LBtn.Enabled := False;
+    LBtn.Text := 'Calculando...';
+  end;
+
   FLblMapStatus.Text := 'Calculando rota... aguarde.';
   FViewModel.CalcularRota(FSelectedDroneId, FWaypoints,
     procedure(Resp: string)
     begin
       EnviarRotaAoMapa(Resp);
-      TThread.Synchronize(nil, procedure begin FLblMapStatus.Text := 'Rota calculada e enviada ao mapa.'; end);
+      TThread.Synchronize(nil, procedure
+      begin
+        FLblMapStatus.Text := 'Rota calculada e enviada ao mapa.';
+        if Assigned(LBtn) then
+        begin
+          LBtn.Enabled := True;
+          LBtn.Text := 'Calcular Rota';
+        end;
+      end);
     end,
     procedure(E: string)
     begin
-      TThread.Synchronize(nil, procedure begin FLblMapStatus.Text := E; end);
+      TThread.Synchronize(nil, procedure
+      begin
+        FLblMapStatus.Text := E;
+        if Assigned(LBtn) then
+        begin
+          LBtn.Enabled := True;
+          LBtn.Text := 'Calcular Rota';
+        end;
+      end);
     end);
 end;
 
