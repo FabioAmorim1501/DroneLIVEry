@@ -23,14 +23,17 @@ begin
     LLocal := LRepo.GetById('base_hangar_01');
     if Assigned(LLocal) then
     begin
-      LObj := TJSONObject.Create;
-      LObj.AddPair('id', LLocal.Id);
-      LObj.AddPair('name', LLocal.Nome);
-      LObj.AddPair('latitude', TJSONNumber.Create(LLocal.Latitude));
-      LObj.AddPair('longitude', TJSONNumber.Create(LLocal.Longitude));
-      LObj.AddPair('type', 'base');
-      Res.Status(200).ContentType('application/json').Send(LObj);
-      LLocal.Free;
+      try
+        LObj := TJSONObject.Create;
+        LObj.AddPair('id', LLocal.Id);
+        LObj.AddPair('name', LLocal.Nome);
+        LObj.AddPair('latitude', TJSONNumber.Create(LLocal.Latitude));
+        LObj.AddPair('longitude', TJSONNumber.Create(LLocal.Longitude));
+        LObj.AddPair('type', 'base');
+        Res.Status(200).ContentType('application/json').Send(LObj);
+      finally
+        LLocal.Free;
+      end;
     end
     else
     begin
