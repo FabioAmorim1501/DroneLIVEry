@@ -22,3 +22,7 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+
+## 2024-06-05 - Safe Type Casting for Dynamic UI Events
+**Learning:** In Delphi FMX, applying generic UI feedback (like loading states) via the `Sender` parameter in an `OnClick` event requires type safety. Blindly casting `Sender` to `TCornerButton` can lead to crashes if the event is triggered programmatically with `nil` or by a different UI element.
+**Action:** Always wrap type casting in a safe `is` check (e.g., `if Sender is TCornerButton then LBtn := TCornerButton(Sender);`) and use `Assigned()` when restoring the state inside a `TThread.Synchronize` block.
