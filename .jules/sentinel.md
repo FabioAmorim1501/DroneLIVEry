@@ -26,3 +26,8 @@
 **Vulnerability:** Adding the backend `API_SECRET_KEY` environment variable check to the FMX client app exposes the backend master secret, requiring it to be bundled or accessible in the client environment.
 **Learning:** Client applications (frontend) should never manage, know, or require server-side backend secrets. They must rely on user-authenticated tokens (like JWTs) acquired via login.
 **Prevention:** Never use `GetEnvironmentVariable` to retrieve backend API secrets inside frontend/client code. Authentication changes must correctly split client-session logic from backend-secret logic.
+
+## 2024-06-18 - Fix DoS via memory leak in Object Pascal Early Returns
+**Vulnerability:** Found a Denial of Service (DoS) vulnerability via memory exhaustion where an object was dynamically allocated but not wrapped in a `try..finally` block. If input validation failed and triggered an early `Exit;`, the object was never freed.
+**Learning:** In Delphi/Object Pascal, calling `Exit` for early returns without a wrapping `try..finally` block causes memory leaks because standard flow control bypasses later manual `.Free` statements.
+**Prevention:** Always wrap dynamically allocated objects inside a `try..finally` block immediately after instantiation. Place the `.Free` call inside the `finally` block to guarantee it is reliably executed, preventing Denial of Service (DoS) via memory exhaustion.
