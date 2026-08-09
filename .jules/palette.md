@@ -22,3 +22,6 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+## 2024-06-06 - Safe TCornerButton Casting in Event Handlers
+**Learning:** In the Delphi FMX DroneDelivery client, UI action buttons are frequently `TCornerButton` components. When updating their state (like `Enabled` or `Text`) within generic event handlers like `OnClick(Sender: TObject)`, you must safely cast `Sender` to `TCornerButton`.
+**Action:** Always wrap state changes to the trigger element inside `if Sender is TCornerButton then` blocks to prevent invalid cast exceptions when disabling buttons or updating text for async loading states.
