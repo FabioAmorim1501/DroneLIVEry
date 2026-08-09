@@ -22,3 +22,6 @@
 ## 2024-06-05 - Disabling UI elements during async operations
 **Learning:** Not disabling action buttons (like "Calcular") when an asynchronous request starts allows the user to click the button multiple times, launching simultaneous overlapping requests which can result in race conditions and poor visual feedback.
 **Action:** Always disable buttons triggering async actions immediately, and re-enable them (if appropriate) inside the `TThread.Synchronize` block after the action completes to provide clear micro-UX feedback.
+## 2026-06-29 - Add Loading State to Async Actions
+**Learning:** In the Delphi FMX frontend, lacking visual feedback during async operations (like route calculation) leaves the user uncertain about the system state and vulnerable to duplicate action clicks (race conditions).
+**Action:** When working on async UI interactions in FMX, always ensure triggering action buttons (like TCornerButton) are safely cast and disabled, changing their text to a loading state (e.g., 'Calculando...') immediately before creating TThread, and re-enabling them within TThread.Synchronize to provide immediate UX feedback.
